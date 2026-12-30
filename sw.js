@@ -1,0 +1,6 @@
+/* Keeps Robin working with no internet: newest files when online, saved ones when not. */
+const NAME='robin-v1',FILES=['./','index.html','vr.js','manifest.webmanifest','icons/192.png','icons/512.png','vendor/three.module.min.js','vendor/pdf.js/3.11.174/pdf.min.js','vendor/pdf.js/3.11.174/pdf.worker.min.js','vendor/jszip/3.10.1/jszip.min.js'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('robin-')&&n!==NAME).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||!(u.origin===location.origin||/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)))return;
+  e.respondWith(caches.open(NAME).then(async c=>{const old=await c.match(r,{ignoreSearch:u.origin===location.origin});const net=fetch(r).then(x=>{if(x.ok||x.type==='opaque')c.put(r,x.clone());return x});if(u.pathname.includes('/vendor/')||u.origin!==location.origin){if(old){net.catch(()=>{});return old}return net}return net.catch(()=>old||Response.error())}))});

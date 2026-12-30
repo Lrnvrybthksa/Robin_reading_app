@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><string name="app_name">Robin</string><string name="read_label">Read in Robin</string><string name="service_label">Robin floating button</string>
+<string name="service_about">Shows a small button over your apps. When you tap it, Robin reads the text on your screen once and shows it with pacing and bionic text. It skips password boxes and boxes you type in. It does nothing until you tap, saves none of the text, and has no internet access.</string></resources>
