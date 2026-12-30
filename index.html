@@ -83,14 +83,14 @@ input[type=range]{width:100%;height:44px;accent-color:var(--btn);margin:0}
 <div><h3>Skimming is a real skill</h3><p>When you only need the gist, skimming gets you there sooner. Use Skim to decide what deserves a full read.</p></div>
 <div><h3>Bionic text: no speed gain on average</h3><p>A 2024 experiment timed 100 paragraphs and found no real difference. Some people still like how it feels, so test it on yourself above. <a href="https://doi.org/10.1016/j.actpsy.2024.104304">Snell, 2024</a></p></div>
 <div><h3>Quizzing yourself makes it stick</h3><p>People who tested themselves remembered far more days later than people who reread. That is why a quiz follows each section. <a href="https://doi.org/10.1111/j.1467-9280.2006.01693.x">Roediger and Karpicke, 2006</a></p></div>
-<div><h3>Words you know are words you read fast</h3><p>Language skill drives reading speed more than eye tricks do. Reading a lot, and learning new words as you go, is the long game. Tap any word while you read to learn it, then review it under My words.</p></div>
+<div><h3>Words you know are words you read fast</h3><p>Language skill drives reading speed more than eye tricks do. Reading a lot, and learning new words as you go, is the long game. Double-tap any word while you read to learn it, then review it under My words.</p></div>
 </div></div></section>
 </main>
 
 <style>
 #read{padding:0 max(5vw,16px) 230px}#read header{max-width:42rem;margin:auto;display:flex;gap:8px;align-items:center;padding:8px 0}#read header div{flex:1;line-height:1.25}#rTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 #text{max-width:36em;margin:12px auto;line-height:1.7}#text p{margin:0 0 1.05em}#text.hide{filter:blur(9px);user-select:none}
-#text.lit{font-family:Literata,Georgia,serif}#text .w{border-radius:4px}#text .on{background:var(--mark)}#text .dim{opacity:.32}#text .w{cursor:pointer}#text .hard{text-decoration:underline dotted var(--hot) 2px;text-underline-offset:.22em}
+#text.lit{font-family:Literata,Georgia,serif}#text .w{border-radius:4px}#text .on{background:var(--mark)}#text .dim{opacity:.32}#text{touch-action:manipulation}#text .w{cursor:pointer}#tip{max-width:36em;margin:0 auto 10px}#text .hard{text-decoration:underline dotted var(--hot) 2px;text-underline-offset:.22em}
 #endNote{max-width:36em;margin:0 auto 14px;background:var(--band);border-radius:12px;padding:14px 16px}
 #secList{display:grid;gap:8px}#secList button{text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 14px}#secList b{overflow-wrap:anywhere}#secList span{font-size:14px}#secList button>span:last-child{grid-column:1/-1}#secList [aria-current]{background:var(--mark);border-color:transparent}
 #wordDlg{margin-bottom:0;border-radius:16px 16px 0 0;width:min(620px,100vw);max-width:100vw}#wordDlg .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}#wOut p+p,#wAi p+p{margin-top:8px}#wAi:empty{display:none}#wAi{background:var(--field);border-radius:12px;padding:14px}
@@ -102,9 +102,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--btn);margin:0}
 <main id="read" hidden>
 <header><button class="bare" id="backBtn">Back</button><div><p id="rTitle"></p><p id="rSec" class="small soft"></p></div><button id="aaBtn" aria-label="Text settings">Aa</button></header>
 <div id="preview" hidden><button id="secBtn">Sections</button> <button id="prevBtn">Preview this section</button> <span id="prevMsg" class="small" role="status"></span><div id="prevOut"></div></div>
+<p id="tip" class="small soft"></p>
 <div id="stage" hidden aria-live="off"><span></span><b></b><span></span></div>
 <article id="text"></article>
-<div id="endNote" hidden><b>End of the text.</b> Take your time: scroll back, or tap a word for its meaning. Tap Done when you are ready.</div>
+<div id="endNote" hidden><b>End of the text.</b> Take your time: scroll back, or double-tap a word for its meaning. Tap Done when you are ready.</div>
 <div id="navs" class="row" style="max-width:36em;margin:auto"><button id="pSec">Previous section</button><button id="nSec">Next section</button></div>
 <div id="dock"><div id="secBar" class="bar"><i style="width:0"></i></div>
 <div class="seg" id="modes" role="group" aria-label="Reading mode"><button data-m="page">Page</button><button data-m="guide">Guided</button><button data-m="word">One word</button><button data-m="skim">Skim</button></div>
@@ -316,18 +317,18 @@ function gaps(ps){const bare=w=>w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu,''),good=w=>
     const w=c[Math.floor(Math.random()*c.length)];used.add(w);const near=pool.filter(x=>x!==w&&!s.includes(x)).sort((a,b)=>Math.abs(a.length-w.length)-Math.abs(b.length-w.length)||(a.slice(-2)===w.slice(-2)?-1:1)).slice(0,8);if(near.length<3)continue;
     const at=s.search(new RegExp('(?<!\\p{L})'+w.replace(/[^\p{L}]/gu,'\\$&')+'(?!\\p{L})','u'));if(at<0)continue;q.push({q:'Which word is missing? '+s.slice(0,at)+'_____'+s.slice(at+w.length),options:[w,...shuffle(near).slice(0,3)],answer:0,why:'The word was “'+w+'”.'})}
   return q}
-function draw(){stop();const ps=R.secs[R.i];R.ws=prep(ps);R.done=null;R.fin=false;let wi=0;R.at=0;R.ms=0;R.seen=new Set();
+function draw(){stop();const ps=R.secs[R.i];R.ws=prep(ps);R.done=R.kept=null;R.fin=false;let wi=0;R.at=0;R.ms=0;R.seen=new Set();
   $('rTitle').textContent=R.t.title;const left=R.secs.slice(R.i).flat().reduce((a,p)=>a+cnt(p),0);$('rSec').textContent=isP()?`${left} words`:`Section ${R.i+1} of ${R.secs.length}, ${mins(left/mem.prefs.wpm)} left`;
   $('text').innerHTML=ps.map(p=>{return '<p>'+p.split(/\s+/).filter(Boolean).map(w=>{const i=wi++;return `<span class="w" data-i="${i}">${bio(w,R.bio)}</span>`}).join(' ')+'</p>'}).join('');
   R.els=[...$('text').querySelectorAll('.w')];
   look();$('pSec').hidden=isP()||R.i===0;$('nSec').hidden=isP()||R.i>=R.secs.length-1;showPreviewBtn();$('prevOut').innerHTML='';$('prevMsg').textContent='';scrollTo(0,0)}
-const veil=()=>isP()&&!R.run&&!R.done&&R.mode!=='word';
+const veil=()=>isP()&&!R.run&&!R.done&&!R.kept&&R.mode!=='word';
 function look(){const p=mem.prefs,m=R.mode,end=!!R.done;for(const b of $('modes').children){b.setAttribute('aria-pressed',b.dataset.m===m);if(b.dataset.m==='skim')b.hidden=isP()}
-  $('text').style.fontSize=p.size+'px';$('text').classList.toggle('lit',p.font==='lit');$('text').hidden=m==='word'&&!end;$('stage').hidden=m!=='word'||end;$('endNote').hidden=!end;
+  $('text').style.fontSize=p.size+'px';$('text').classList.toggle('lit',p.font==='lit');$('text').hidden=m==='word'&&!end;$('stage').hidden=m!=='word'||end;$('endNote').hidden=!end;$('tip').hidden=m==='word'&&!end;$('tip').textContent=(m==='guide'?'Tap a word to move the guide there. ':'')+'Double-tap a word for its meaning.';
   $('text').classList.toggle('hide',veil());
   R.els.forEach((e,i)=>{e.classList.remove('on');e.classList.toggle('dim',m==='skim'&&!R.ws[i].lead)});
   const lim=m==='word'?0:p.chunk;R.chunks=chunk(R.ws,lim);
-  const paced=m==='guide'||m==='word';for(const i of['slower','faster','rPace','rew'])$(i).hidden=!paced||end;$('doneBtn').hidden=paced&&!end;$('doneBtn').className=end?'go':'';$('goBtn').className=end?'':'go';pace();if(paced&&!end)mark();btn();hardWords()}
+  const paced=m==='guide'||m==='word';for(const i of['slower','faster','rPace','rew'])$(i).hidden=!paced||end;$('doneBtn').hidden=paced&&!end;$('doneBtn').className=end?'go':'';$('goBtn').className=end?'':'go';pace();if(paced&&!end)mark();if(!paced)$('secBar').firstChild.style.width=0;btn();hardWords()}
 const pace=()=>{$('rPace').innerHTML=mem.prefs.wpm+'<small>words/min</small>'};
 const btn=()=>{$('goBtn').textContent=R.run?'Pause':R.done?'Read again':R.ms?'Resume':'Start'};
 const cidx=()=>Math.max(0,R.chunks.findIndex(c=>c[c.length-1]>=R.at));
@@ -337,8 +338,8 @@ function mark(){const c=R.chunks[cidx()];R.els.forEach(e=>e.classList.contains('
   $('secBar').firstChild.style.width=c[0]/R.ws.length*100+'%'}
 function tick(){const i=cidx(),c=R.chunks[i];mark();c.forEach(x=>R.seen.add(x));R.timer=setTimeout(()=>{if(i+1>=R.chunks.length)return reached();R.at=R.chunks[i+1][0];tick()},c.reduce((a,x)=>a+R.ws[x].k,0)*60000/mem.prefs.wpm)}
 /* the pacer got to the end: stop the clock, keep the text on screen */
-function reached(){stop();R.done={words:R.seen.size,ms:R.ms};$('secBar').firstChild.style.width='100%';look();$('endNote').scrollIntoView({block:'center'})}
-const fresh=()=>{R.at=0;R.ms=0;R.seen=new Set();R.done=null;R.fin=false};
+function reached(){stop();R.done=R.kept||{words:R.seen.size,ms:R.ms};R.kept=null;$('secBar').firstChild.style.width='100%';look();$('endNote').scrollIntoView({block:'center'})}
+const fresh=()=>{R.at=0;R.ms=0;R.seen=new Set();R.done=R.kept=null;R.fin=false};
 function start(){if(R.run)return;if(R.done){fresh();look();scrollTo(0,0)}R.run=true;R.t0=performance.now();$('text').classList.remove('hide');if(R.mode==='guide'||R.mode==='word')tick();btn()}
 function stop(){clearTimeout(R.timer);if(R.run){R.ms+=performance.now()-R.t0;R.run=false;if(R.t)$('text').classList.toggle('hide',veil());btn()}}
 $('goBtn').onclick=()=>R.run?stop():start();
@@ -347,7 +348,12 @@ document.addEventListener('keydown',e=>{if($('read').hidden||e.target.closest('d
 const nudge=d=>{setPref({wpm:clamp(mem.prefs.wpm+d,100,700)});pace()};$('slower').onclick=()=>nudge(-10);$('faster').onclick=()=>nudge(10);
 const jump=i=>{R.at=i;if(R.run){clearTimeout(R.timer);tick()}else mark()};
 $('rew').onclick=()=>{let i=Math.max(0,(R.chunks[cidx()]||[0])[0]-1);if(R.ws[i]?.end&&i)i--;while(i>0&&!R.ws[i-1].end&&R.ws[i-1].p===R.ws[i].p)i--;jump(i)};
-$('text').onclick=e=>{const w=e.target.closest('.w');if(w&&!$('text').classList.contains('hide')){stop();wordSheet(+w.dataset.i)}};
+let tap={t:0,i:-9};
+$('text').onclick=e=>{const w=e.target.closest('.w');if(!w||$('text').classList.contains('hide'))return;const i=+w.dataset.i,now=performance.now();
+  /* second tap: open the meaning, and put the guide back where it was before the first tap */
+  if(now-tap.t<380&&Math.abs(tap.i-i)<2){const b=tap;tap={t:0,i:-9};getSelection()?.removeAllRanges();stop();R.at=b.at;R.done=b.done;R.kept=b.kept;look();return wordSheet(b.i)}
+  tap={t:now,i,at:R.at,done:R.done,kept:R.kept};
+  if(R.mode!=='guide')return;if(R.done){R.kept=R.done;R.done=null;look()}jump(i)};
 /* scrolling by hand never stops the highlighter; the page just waits a moment before it moves itself again */
 let handAt=0;for(const n of['wheel','touchstart','touchmove','touchend'])addEventListener(n,()=>{handAt=performance.now()},{passive:true});
 $('modes').onclick=e=>{const m=e.target.dataset.m;if(!m)return;stop();R.mode=m;fresh();setPref({mode:m});look()};
@@ -399,7 +405,7 @@ $('wHere').onclick=()=>askWord($('wHere'),`In at most 2 short sentences, say wha
 $('wPara').onclick=()=>{const p=R.ws[WS.i].p;askWord($('wPara'),`Explain this paragraph to an adult who wants to understand it well. First line: what it says, in 1 to 3 short sentences. Second line: how the writer supports it, or why it matters, in 1 sentence.${PLAIN}\n\n<paragraph>${R.ws.filter(x=>x.p===p).map(x=>x.w).join(' ')}</paragraph>`)};
 /* spaced review: each word you know waits longer before it comes back */
 const WAIT=[1,3,7,16,35,90],due=()=>[...mem.words.entries()].filter(([,x])=>x.due<=Date.now()).sort((a,b)=>a[1].due-b[1].due);let allW=false;
-function wordsHome(){const a=[...mem.words.entries()].sort((x,y)=>y[1].at-x[1].at),d=due().length;$('wNote').textContent=a.length?`${a.length} saved, ${a.filter(([,x])=>x.box>=4).length} learned. Words come back for review after 1 day, then 3, 7, 16 and 35, so they stick.`:'Tap any word while you read to see what it means, then save it. It comes back for a quick review until you know it.';
+function wordsHome(){const a=[...mem.words.entries()].sort((x,y)=>y[1].at-x[1].at),d=due().length;$('wNote').textContent=a.length?`${a.length} saved, ${a.filter(([,x])=>x.box>=4).length} learned. Words come back for review after 1 day, then 3, 7, 16 and 35, so they stick.`:'Double-tap any word while you read to see what it means, then save it. It comes back for a quick review until you know it.';
   $('revBtn').hidden=!d;$('revBtn').textContent=`Review ${d} ${d===1?'word':'words'}`;$('wAll').hidden=a.length<=6;$('wAll').textContent=allW?'Show fewer':`Show all ${a.length}`;
   $('wList').innerHTML=(allW?a:a.slice(0,6)).map(([id,x])=>`<div class="item"><div><h3>${esc(x.w)}</h3><p class="small">${esc(x.m||'No meaning saved yet.')}</p></div><button class="bare" data-forget="${esc(id)}" aria-label="Remove ${esc(x.w)}">Remove</button></div>`).join('')}
 $('wAll').onclick=()=>{allW=!allW;wordsHome()};$('wList').onclick=e=>{const b=e.target.closest('[data-forget]');if(b){put('words',b.dataset.forget,null);wordsHome()}};
