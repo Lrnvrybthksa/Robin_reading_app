@@ -331,7 +331,7 @@ const btn=()=>{$('goBtn').textContent=R.run?'Pause':R.done?'Read again':R.ms?'Re
 const cidx=()=>Math.max(0,R.chunks.findIndex(c=>c[c.length-1]>=R.at));
 function mark(){const c=R.chunks[cidx()];R.els.forEach(e=>e.classList.contains('on')&&e.classList.remove('on'));if(!c)return;
   if(R.mode==='word'){const w=R.ws[c[0]].w,ch=[...w],lead=(w.match(/^[^\p{L}\p{N}]*/u)||[''])[0].length,L=ch.length-lead,k=Math.min(ch.length-1,lead+(L<2?0:L<6?1:L<10?2:L<14?3:4)),s=$('stage').children;s[0].textContent=ch.slice(0,k).join('');s[1].textContent=ch[k];s[2].textContent=ch.slice(k+1).join('');$('stage').style.fontSize=ch.length>13?`clamp(18px,${100/ch.length}vw,44px)`:''}
-  else{c.forEach(i=>R.els[i].classList.add('on'));if(R.run){const r=R.els[c[0]].getBoundingClientRect(),lim=innerHeight-$('dock').offsetHeight;if(r.bottom>lim*.72||r.top<50)scrollBy({top:r.top-lim*.28,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
+  else{c.forEach(i=>R.els[i].classList.add('on'));if(R.run){const r=R.els[c[0]].getBoundingClientRect(),lim=innerHeight-$('dock').offsetHeight;if(performance.now()-handAt>1200&&(r.bottom>lim*.48||r.top<50))scrollBy({top:r.top-lim*.2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
   $('secBar').firstChild.style.width=c[0]/R.ws.length*100+'%'}
 function tick(){const i=cidx(),c=R.chunks[i];mark();c.forEach(x=>R.seen.add(x));R.timer=setTimeout(()=>{if(i+1>=R.chunks.length)return reached();R.at=R.chunks[i+1][0];tick()},c.reduce((a,x)=>a+R.ws[x].k,0)*60000/mem.prefs.wpm)}
 /* the pacer got to the end: stop the clock, keep the text on screen */
@@ -346,8 +346,8 @@ const nudge=d=>{setPref({wpm:clamp(mem.prefs.wpm+d,100,700)});pace()};$('slower'
 const jump=i=>{R.at=i;if(R.run){clearTimeout(R.timer);tick()}else mark()};
 $('rew').onclick=()=>{let i=Math.max(0,(R.chunks[cidx()]||[0])[0]-1);if(R.ws[i]?.end&&i)i--;while(i>0&&!R.ws[i-1].end&&R.ws[i-1].p===R.ws[i].p)i--;jump(i)};
 $('text').onclick=e=>{const w=e.target.closest('.w');if(w&&!$('text').classList.contains('hide')){stop();wordSheet(+w.dataset.i)}};
-/* scrolling by hand pauses the highlighter, so it never pulls the page away */
-for(const n of['wheel','touchmove'])$('text').addEventListener(n,()=>{if(R.run&&R.mode==='guide')stop()},{passive:true});
+/* scrolling by hand never stops the highlighter; the page just waits a moment before it moves itself again */
+let handAt=0;for(const n of['wheel','touchstart','touchmove','touchend'])addEventListener(n,()=>{handAt=performance.now()},{passive:true});
 $('modes').onclick=e=>{const m=e.target.dataset.m;if(!m)return;stop();R.mode=m;fresh();setPref({mode:m});look()};
 $('doneBtn').onclick=()=>{if(!R.ms&&!R.run){R.ms=0;if(isP())return start();}finish()};
 $('backBtn').onclick=()=>show('home');
