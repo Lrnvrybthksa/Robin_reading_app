@@ -53,7 +53,7 @@ function library(){const own=api.library(),done=api.done(),items=[...own,...api.
     text(main,S.busy===t.id?'Opening…':pr?`Practice, ${t.words} words${done.has(t.id)?', done':''}`:f>=1?'Finished':api.mins(t.words*(1-f)/P().wpm)+' left at your pace',MX+36,y+106,36,{c:C.soft});if(!pr){box(main,W-MX-436,y+88,400,10,5,C.line);if(f)box(main,W-MX-436,y+88,400*f,10,5,C.hot)}main.hits.push({x:MX,y,w:W-MX*2,h:130,fn:()=>openText(t)})});
   if(page>0)btn(main,MX,1090,320,110,'Previous',()=>{page--;draw()});if(page<last)btn(main,W-MX-320,1090,320,110,'More',()=>{page++;draw()});
   if(!own.length)wrap(main,'To add your own books, leave VR and tap Add something to read.',MX+360,1130,36,W-MX*2-720,46,{c:C.soft});tabs()}
-async function openText(t){S.busy=t.id;draw();try{S.secs=await api.load(t)}catch{S.busy='';draw();return}S.busy='';S.t=t;S.i=api.clamp(t.sec||0,0,S.secs.length-1);S.mode=P().mode;if(t.kind==='practice'&&S.mode==='skim')S.mode='page';section()}
+async function openText(t){S.busy=t.id;draw();try{S.secs=await api.load(t)}catch{S.busy='';draw();return}S.busy='';S.t=t;S.i=(t.read||0)>=t.words?0:api.clamp(t.sec||0,0,S.secs.length-1);S.mode=P().mode;if(t.kind==='practice'&&S.mode==='skim')S.mode='page';section()}
 function section(){S.ws=api.prep(S.secs[S.i]);reset();layout();view='read';draw()}
 function reset(){S.run=false;S.end=false;S.at=0;S.pg=0;S.ms=0;S.seen=new Set();head.still=head.total=0;const p=P();S.chunks=api.chunk(S.ws,S.mode==='word'?0:p.chunk)}
 const paced=()=>S.mode==='guide'||S.mode==='word',cidx=()=>{const i=S.chunks.findIndex(c=>c[c.length-1]>=S.at);return i<0?0:i};
@@ -63,6 +63,7 @@ function read(){const pr=S.t.kind==='practice';titleBar(S.t.title,(pr?'':`Sectio
   else if(hidden()){text(main,S.ms?'Paused':'Ready when you are',W/2,600,76,{b:1,a:'center'});text(main,'The text shows when you press Start, so the timing is fair.',W/2,680,42,{a:'center',c:C.soft})}
   else for(const o of S.pages[S.pg]){g.globalAlpha=S.mode==='skim'&&!S.ws[o.i].lead?.32:1;g.fillStyle=C.ink;g.textAlign='left';g.textBaseline='alphabetic';for(const q of o.m.seg){if(q.b){g.font=`700 ${S.z}px ${fam()}`;g.fillText(q.b,o.x+q.x,o.y)}if(q.r){g.font=`400 ${S.z}px ${fam()}`;g.fillText(q.r,o.x+q.x+q.bw,o.y)}}g.globalAlpha=1}
   if(S.mode==='guide'&&!hidden()&&!S.end)for(const o of S.pages[S.pg])main.hits.push({x:o.x,y:o.y-S.z,w:o.wd,h:S.z*1.4,quiet:1,fn:()=>jump(o.i)});
+  if(!pr&&!S.run&&S.secs.length>1){const go=d=>()=>{S.i+=d;api.place(S.t,S.secs,S.i);section()};if(S.i)btn(main,MX,H-88,420,70,'Previous section',go(-1),{size:36});if(S.i<S.secs.length-1)btn(main,W-MX-420,H-88,420,70,'Next section',go(1),{size:36})}
   controls();if(moving())mark()}
 function controls(){const ms=[['page','Page'],['guide','Guided'],['word','One word'],...(S.t.kind==='practice'?[]:[['skim','Skim']])],w=1220/ms.length;ms.forEach(([m,l],i)=>btn(ctl,60+i*w,34,w-14,110,l,()=>{pause();S.mode=m;api.setPref({mode:m});reset();draw()},{on:S.mode===m}));
   btn(ctl,1320,34,320,110,'Settings',()=>go('settings'));btn(ctl,1660,34,328,110,'Library',()=>go('library'));
