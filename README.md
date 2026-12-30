@@ -5,8 +5,9 @@ Read faster and remember more, on a phone, a computer or in a Meta Quest headset
 - **Add your own reading:** PDF, EPUB, text files, or pasted text (Markdown symbols from AI replies are removed).
 - **Four ways to read:** page, a moving highlighter, one word at a time, and skim.
 - **Bionic text** at three strengths, with a test that compares it with plain text for you.
-- **Word help:** double-tap any word for its meaning, save it, and review it on a spaced schedule. Hard words are underlined. The dictionary works offline.
+- **Word help:** press and hold any word for its meaning, save it, and review it on a spaced schedule. Hard words are underlined. The dictionary works offline.
 - **A quiz after each section.** Your pace rises only when your answers stay right.
+- **Stats:** time, speed, understanding, best speed range, mode and time of day, with a copy-to-spreadsheet button.
 - **In the headset:** a floating reading screen, three places to sit, passthrough reading, and a measure of how still your head stays.
 - **Works offline** after the first visit. Everything is stored on your own device.
 
