@@ -5,6 +5,7 @@ Read faster and remember more, on a phone, a computer or in a Meta Quest headset
 - **Add your own reading:** PDF, EPUB, text files, or pasted text (Markdown symbols from AI replies are removed).
 - **Four ways to read:** page, a moving highlighter, one word at a time, and skim.
 - **Bionic text** at three strengths, with a test that compares it with plain text for you.
+- **Word help:** tap any word for its meaning, save it, and review it on a spaced schedule. Hard words are underlined. The dictionary works offline.
 - **A quiz after each section.** Your pace rises only when your answers stay right.
 - **In the headset:** a floating reading screen, three places to sit, passthrough reading, and a measure of how still your head stays.
 - **Works offline** after the first visit. Everything is stored on your own device.
@@ -35,5 +36,6 @@ It reads the screen only when tapped, skips password and typing boxes, saves non
 - `vr.js`: the headset view
 - `sw.js`: offline support
 - `vendor/`: three.js, pdf.js and JSZip, with their licenses
+- `vendor/words.json`: meanings from [WordNet 3.1](https://wordnet.princeton.edu/) (Princeton University). How common each word is comes from [wordfreq](https://github.com/rspeer/wordfreq) (data under CC BY-SA 4.0). Rebuild it with `tools/build_words.py`
 
 To run it on a computer: `python3 -m http.server`, then open `http://localhost:8000`.

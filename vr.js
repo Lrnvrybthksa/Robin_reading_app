@@ -55,22 +55,23 @@ function library(){const own=api.library(),done=api.done(),items=[...own,...api.
   if(!own.length)wrap(main,'To add your own books, leave VR and tap Add something to read.',MX+360,1130,36,W-MX*2-720,46,{c:C.soft});tabs()}
 async function openText(t){S.busy=t.id;draw();try{S.secs=await api.load(t)}catch{S.busy='';draw();return}S.busy='';S.t=t;S.i=api.clamp(t.sec||0,0,S.secs.length-1);S.mode=P().mode;if(t.kind==='practice'&&S.mode==='skim')S.mode='page';section()}
 function section(){S.ws=api.prep(S.secs[S.i]);reset();layout();view='read';draw()}
-function reset(){S.run=false;S.at=0;S.pg=0;S.ms=0;S.seen=new Set();head.still=head.total=0;const p=P();S.chunks=api.chunk(S.ws,S.mode==='word'?0:p.chunk)}
+function reset(){S.run=false;S.end=false;S.at=0;S.pg=0;S.ms=0;S.seen=new Set();head.still=head.total=0;const p=P();S.chunks=api.chunk(S.ws,S.mode==='word'?0:p.chunk)}
 const paced=()=>S.mode==='guide'||S.mode==='word',cidx=()=>{const i=S.chunks.findIndex(c=>c[c.length-1]>=S.at);return i<0?0:i};
-const hidden=()=>S.t.kind==='practice'&&!S.run&&S.mode!=='word';
-function read(){const pr=S.t.kind==='practice';titleBar(S.t.title,(pr?'':`Section ${S.i+1} of ${S.secs.length}`)+(S.mode!=='word'&&S.pages.length>1?`${pr?'':'   '}Page ${S.pg+1} of ${S.pages.length}`:''));const g=main.g;
-  if(S.mode==='word'){const x=W*.4;g.fillStyle=C.hot;g.fillRect(x-3,430,6,60);g.fillRect(x-3,790,6,60);stage.mesh.visible=true}
+const hidden=()=>S.t.kind==='practice'&&!S.run&&!S.end&&S.mode!=='word',moving=()=>paced()&&!S.end;
+function read(){const pr=S.t.kind==='practice';titleBar(S.t.title,(pr?'':`Section ${S.i+1} of ${S.secs.length}`)+((S.mode!=='word'||S.end)&&S.pages.length>1?`${pr?'':'   '}Page ${S.pg+1} of ${S.pages.length}`:''));const g=main.g;
+  if(S.mode==='word'&&!S.end){const x=W*.4;g.fillStyle=C.hot;g.fillRect(x-3,430,6,60);g.fillRect(x-3,790,6,60);stage.mesh.visible=true}
   else if(hidden()){text(main,S.ms?'Paused':'Ready when you are',W/2,600,76,{b:1,a:'center'});text(main,'The text shows when you press Start, so the timing is fair.',W/2,680,42,{a:'center',c:C.soft})}
   else for(const o of S.pages[S.pg]){g.globalAlpha=S.mode==='skim'&&!S.ws[o.i].lead?.32:1;g.fillStyle=C.ink;g.textAlign='left';g.textBaseline='alphabetic';for(const q of o.m.seg){if(q.b){g.font=`700 ${S.z}px ${fam()}`;g.fillText(q.b,o.x+q.x,o.y)}if(q.r){g.font=`400 ${S.z}px ${fam()}`;g.fillText(q.r,o.x+q.x+q.bw,o.y)}}g.globalAlpha=1}
-  if(S.mode==='guide'&&!hidden())for(const o of S.pages[S.pg])main.hits.push({x:o.x,y:o.y-S.z,w:o.wd,h:S.z*1.4,quiet:1,fn:()=>jump(o.i)});
-  controls();if(paced())mark()}
+  if(S.mode==='guide'&&!hidden()&&!S.end)for(const o of S.pages[S.pg])main.hits.push({x:o.x,y:o.y-S.z,w:o.wd,h:S.z*1.4,quiet:1,fn:()=>jump(o.i)});
+  controls();if(moving())mark()}
 function controls(){const ms=[['page','Page'],['guide','Guided'],['word','One word'],...(S.t.kind==='practice'?[]:[['skim','Skim']])],w=1220/ms.length;ms.forEach(([m,l],i)=>btn(ctl,60+i*w,34,w-14,110,l,()=>{pause();S.mode=m;api.setPref({mode:m});reset();draw()},{on:S.mode===m}));
   btn(ctl,1320,34,320,110,'Settings',()=>go('settings'));btn(ctl,1660,34,328,110,'Library',()=>go('library'));
   const y=186,h=170,g=S.run?'Pause':S.ms?'Resume':'Start';
-  if(paced()){btn(ctl,60,y,170,h,'−',()=>pace(-10),{size:80});text(ctl,P().wpm,370,y+90,84,{a:'center',b:1});text(ctl,'words a minute',370,y+146,34,{a:'center',c:C.soft});btn(ctl,510,y,170,h,'+',()=>pace(10),{size:80});btn(ctl,710,y,330,h,'Repeat',repeat);btn(ctl,1070,y,918,h,g,toggle,{on:1,size:64})}
+  if(S.end){const f=S.pg>0,l=S.pg<S.pages.length-1;btn(ctl,60,y,400,h,'Page back',()=>flip(-1),{c:f?C.ink:C.soft});btn(ctl,490,y,400,h,'Next page',()=>flip(1),{c:l?C.ink:C.soft});btn(ctl,920,y,430,h,'Read again',toggle);btn(ctl,1380,y,608,h,'Done',finish,{on:1,size:64})}
+  else if(paced()){btn(ctl,60,y,170,h,'−',()=>pace(-10),{size:80});text(ctl,P().wpm,370,y+90,84,{a:'center',b:1});text(ctl,'words a minute',370,y+146,34,{a:'center',c:C.soft});btn(ctl,510,y,170,h,'+',()=>pace(10),{size:80});btn(ctl,710,y,330,h,'Repeat',repeat);btn(ctl,1070,y,918,h,g,toggle,{on:1,size:64})}
   else{const l=S.pg>=S.pages.length-1;btn(ctl,60,y,430,h,'Page back',()=>flip(-1),{c:S.pg?C.ink:C.soft});btn(ctl,520,y,680,h,g,toggle,{on:!S.run,size:64});btn(ctl,1230,y,758,h,l?'Done':'Next page',()=>flip(1),{on:S.run,size:58})}}
 const px=(s,x,y)=>[(x/s.w-.5)*s.mw,(.5-y/s.h)*s.mw*s.h/s.w];
-function mark(){marks.forEach(m=>m.visible=false);const c=S.chunks[cidx()];if(!c)return;
+function mark(){marks.forEach(m=>m.visible=false);if(S.end)return;const c=S.chunks[cidx()];if(!c)return;
   if(S.mode==='word'){const w=S.ws[c[0]].w,ch=[...w],lead=(w.match(/^[^\p{L}\p{N}]*/u)||[''])[0].length,n=ch.length-lead,k=Math.min(ch.length-1,lead+(n<2?0:n<6?1:n<10?2:n<14?3:4)),g=stage.g;stage.wipe();let z=150;const a=ch.slice(0,k).join(''),b=ch[k],d=ch.slice(k+1).join('');g.textBaseline='alphabetic';g.textAlign='left';const fit=()=>{g.font=`400 ${z}px ${fam()}`;return[g.measureText(a).width,g.measureText(b).width,g.measureText(d).width]};let m=fit();while(z>60&&(m[0]+m[1]/2>stage.w*.4-10||m[1]/2+m[2]>stage.w*.6-10)){z-=8;m=fit()}const x=stage.w*.4-m[1]/2;g.fillStyle=C.ink;g.fillText(a,x-m[0],180);g.fillText(d,x+m[1],180);g.fillStyle=C.hot;g.fillText(b,x,180);stage.done();return}
   if(hidden())return;const f=S.ws[c[0]];if(f.pg!==S.pg){S.pg=f.pg;draw();return}
   let n=0,i=0;while(i<c.length&&n<marks.length){const a=S.ws[c[i]];let j=i;while(j+1<c.length&&S.ws[c[j+1]].y===a.y&&S.ws[c[j+1]].pg===a.pg)j++;const b=S.ws[c[j]];if(a.pg===S.pg){const x0=a.x-12,x1=b.x+b.wd+12,[x,y]=px(main,(x0+x1)/2,a.y-S.z*.3),m=marks[n++];m.position.set(x,y,.002);m.scale.set((x1-x0)/W*main.mw,S.z*1.36/W*main.mw,1);m.material.color.set(C.mark);m.visible=true}i=j+1}}
@@ -78,12 +79,12 @@ function pace(d){api.setPref({wpm:api.clamp(P().wpm+d,100,700)});if(view==='read
 function start(now=performance.now()){if(S.run)return;S.run=true;S.t0=now;head.last=0;if(paced())hold(now);draw()}
 function hold(now){const c=S.chunks[cidx()];c.forEach(i=>S.seen.add(i));S.next=now+c.reduce((a,i)=>a+S.ws[i].k,0)*60000/P().wpm}
 function pause(){if(!S.run)return;S.ms+=performance.now()-S.t0;S.run=false}
-function toggle(){if(view!=='read')return;if(S.run){pause();draw()}else start()}
+function toggle(){if(view!=='read')return;if(S.end){reset();return start()}if(S.run){pause();draw()}else start()}
 function jump(i){S.at=i;const g=S.ws[i].pg;if(S.run)hold(performance.now());if(g!==S.pg){S.pg=g;draw()}else mark()}
 function repeat(){if(!paced())return;let i=Math.max(0,S.chunks[cidx()][0]-1);if(S.ws[i]?.end&&i)i--;while(i>0&&!S.ws[i-1].end&&S.ws[i-1].p===S.ws[i].p)i--;jump(i)}
 function skipOn(){if(!paced())return;let i=S.chunks[cidx()][0];while(i<S.ws.length-1&&!S.ws[i].end&&S.ws[i+1].p===S.ws[i].p)i++;jump(Math.min(i+1,S.ws.length-1))}
-function flip(d){if(d>0&&S.pg>=S.pages.length-1){if(hidden()&&!S.ms)return start();return finish()}S.pg=api.clamp(S.pg+d,0,S.pages.length-1);draw()}
-function step(now){if(!S.run||!paced()||now<S.next)return;const i=cidx();if(i+1>=S.chunks.length)return finish();S.at=S.chunks[i+1][0];const late=now-S.next;hold(now-Math.min(late,60));if(S.mode==='guide'||S.mode==='word')mark()}
+function flip(d){if(!S.end&&d>0&&S.pg>=S.pages.length-1){if(hidden()&&!S.ms)return start();return finish()}S.pg=api.clamp(S.pg+d,0,S.pages.length-1);draw()}
+function step(now){if(!S.run||!paced()||now<S.next)return;const i=cidx();if(i+1>=S.chunks.length){pause();S.end=true;S.pg=S.pages.length-1;return draw()}S.at=S.chunks[i+1][0];const late=now-S.next;hold(now-Math.min(late,60));if(S.mode==='guide'||S.mode==='word')mark()}
 function finish(){pause();const w=S.mode==='page'?S.ws.length:S.mode==='skim'?S.ws.filter(x=>x.lead).length:S.seen.size,s=S.ms/1000,wpm=s>2?Math.round(w/s*60):0;S.still=head.total>3?Math.round(head.still/head.total*100):null;
   S.cur=wpm?{id:api.uid(),at:Date.now(),text:S.t.id,title:S.t.title,kind:S.t.kind,mode:S.mode,bio:S.mode==='word'?0:P().bio,words:w,wpm,score:null,vr:1,...(S.still!=null?{still:S.still}:{})}:null;if(S.cur)api.saveRun({...S.cur});api.place(S.t,S.secs,S.i+1);S.q=null;go('after')}
 const more=()=>S.t.kind!=='practice'&&S.i<S.secs.length-1,nextSec=()=>{S.i++;section()};
@@ -114,7 +115,7 @@ const press=a=>a?.hit?.fn();
 function handRay(h){h.c.getWorldPosition(v1);h.c.getWorldQuaternion(q1);return aim(v1.clone(),new THREE.Vector3(0,0,-1).applyQuaternion(q1))}
 function pointers(){let best=null;for(const h of hands){h.line.visible=h.dot.visible=false;if(!h.on)continue;const a=handRay(h);const quiet=S.run&&view==='read'&&a?.s!==ctl;h.line.visible=!quiet;h.line.scale.z=a?a.d:1.2;if(a){h.dot.visible=!quiet;h.dot.position.z=-a.d+.008;if(a.hit&&(!best||h===hands.last))best=a}}if(!session&&mouse)best=aim(mouse.o,mouse.d);glow(best)}
 function pads(){for(const h of hands){const g=h.src?.gamepad;if(!g)continue;const ax=g.axes[2]??0,ay=g.axes[3]??0,dir=Math.abs(ax)>.7?(ax>0?'r':'l'):Math.abs(ay)>.7?(ay>0?'d':'u'):'',a=!!g.buttons[4]?.pressed,b=!!g.buttons[5]?.pressed;
-    if(dir!==h.dir){h.dir=dir;if(view==='read'){if(dir==='l')paced()?repeat():flip(-1);if(dir==='r')paced()?skipOn():flip(1);if(dir==='u'&&paced())pace(10);if(dir==='d'&&paced())pace(-10)}}
+    if(dir!==h.dir){h.dir=dir;if(view==='read'){if(dir==='l')moving()?repeat():flip(-1);if(dir==='r')moving()?skipOn():flip(1);if(dir==='u'&&moving())pace(10);if(dir==='d'&&moving())pace(-10)}}
     if(a&&!h.a)toggle();if(b&&!h.b)recenter();h.a=a;h.b=b}}
 function steady(now){camera.getWorldQuaternion(q1);if(!head.last){head.q.copy(q1);head.last=now;return}const dt=now-head.last;if(dt<100)return;head.speed=head.speed*.5+.5*(head.q.angleTo(q1)*57.3/(dt/1000));head.q.copy(q1);head.last=now;const moving=head.speed>7;if(S.run&&dt<500){head.total+=dt/1000;if(!moving)head.still+=dt/1000}cue.visible=!!(S.run&&moving&&P().vrCue)}
 function loop(){const now=performance.now();if(++frames===4&&session)recenter();step(now);steady(now);if(hands.length)pads();pointers();renderer.render(scene,camera)}
